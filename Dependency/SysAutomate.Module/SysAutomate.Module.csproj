@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<OutputType>Exe</OutputType>
+		<Configurations>Debug;Release;FullDebug</Configurations>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\SysAutomate.Module.Provider\SysAutomate.Module.Provider.csproj">
+		</ProjectReference>
+	</ItemGroup>
+
+	<Target Name="CopyModules" AfterTargets="Build" Condition="'$(Configuration)' == 'FullDebug'">
+
+		<MakeDir Directories="$(OutDir)Modules" />
+
+		<Copy SourceFiles="..\Modules\WbemModule\bin\FullDebug\net8.0\WbemModule.dll" DestinationFolder="$(OutDir)Modules" />
+
+	</Target>
+
+</Project>
