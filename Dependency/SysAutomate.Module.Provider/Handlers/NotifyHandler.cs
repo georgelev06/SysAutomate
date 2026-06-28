@@ -6,6 +6,13 @@ using System.Threading.Tasks;
 
 namespace SysAutomate.Module.Provider
 {
+    public enum NotifyLevel : byte
+    {
+        Info = 0x1,
+        Warning = 0x2,
+        Error = 0x3,
+        Critical = 0x4
+    }
     public class NotifyEventArgs(string Message, NotifyLevel Level) : EventArgs
     {
         public string Message { get; set; } = Message;

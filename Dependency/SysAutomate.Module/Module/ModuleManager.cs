@@ -26,7 +26,7 @@ namespace SysAutomate.Module
                 ConfHandlerArgs? ConfigurationArguments = ConfHandlerArgs.ImportFromNestedKeyValue(YamlManager.YamlParser.Query("Wbem"));
                 if (ConfigurationArguments is not null)
                     Provider.Begin(ConfigurationArguments);
-                Console.WriteLine($"Loaded Module: {Provider.ShortTitle} (Version: {Provider})");
+                Console.WriteLine($"Loaded Module: {Provider.ShortTitle} (Version: {Provider.Version})");
                 while (true)
                 {
                     Provider.Tick();

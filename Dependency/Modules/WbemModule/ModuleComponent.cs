@@ -8,7 +8,7 @@ namespace WbemModule
 
     public class ModuleComponent : ProviderBase
     {
-        public override string ShortTitle => "WMI-WBEM";
+        public override string ShortTitle { get; } = "WMI-WBEM";
         public override string LongTitle => "Windows Management Instrumentation (WMI) Module";
         public override string Description => "WbemModule is built to communicate with the Windows Management Instrumentation (WMI) over the SWbemLocator wrapper.";
         public override string Version => "1.0.1";
@@ -56,11 +56,9 @@ namespace WbemModule
         {
             List<List<Dictionary<string, object?>>> GroupedPairs = new();
             foreach (WbemComponent WbemComponent in WbemComponents)
-            {
-
                 GroupedPairs.Add(Wbem.Query(WbemComponent.BuildQuery(), WbemComponent.ToFields()));
 
-            }
+            Publish(GroupedPairs);
             Console.WriteLine("Success!");
         }
 
