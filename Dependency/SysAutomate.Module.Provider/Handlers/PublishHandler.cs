@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace SysAutomate.Module.Provider
 {
-    internal class PublishHandler
+    public class PublishHandler
     {
     }
 }

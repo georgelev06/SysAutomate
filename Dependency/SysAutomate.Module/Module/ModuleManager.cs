@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using SysAutomate.Module.Provider;
+using SysAutomate.Module.Provider.Handlers;
 
 namespace SysAutomate.Module
 {
@@ -22,16 +23,17 @@ namespace SysAutomate.Module
             foreach (ProviderBase Provider in Providers)
             {
                 YamlManager.YamlParser.Location = "Configuration.yml";
-                Provider.Begin(YamlManager.YamlParser.Query("Wbem"));
-
+                ConfHandlerArgs? ConfigurationArguments = ConfHandlerArgs.ImportFromNestedKeyValue(YamlManager.YamlParser.Query("Wbem"));
+                if (ConfigurationArguments is not null)
+                    Provider.Begin(ConfigurationArguments);
                 Console.WriteLine($"Loaded Module: {Provider.ShortTitle} (Version: {Provider})");
                 while (true)
                 {
                     Provider.Tick();
 
-                    //Console.WriteLine($"Execution of {Provider.ShortTitle} completed. Press 'q' to quit or any other key to run again.");
-                    //if (Console.ReadKey().KeyChar == 'q')
-                    //    break;
+                    Console.WriteLine($"Execution of {Provider.ShortTitle} completed. Press 'q' to quit or any other key to run again.");
+                    if (Console.ReadKey().KeyChar == 'q')
+                        break;
                 }
             }
         }

@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using SysAutomate.Module.Provider.Handlers;
 
 namespace SysAutomate.Module.Provider
 {
@@ -17,10 +18,11 @@ namespace SysAutomate.Module.Provider
         public abstract string Description { get; }
         public abstract string Version { get; }
         protected abstract void Main(params object[] Parameters);
-        protected abstract void Initialize(params object[] Parameters);
+        protected abstract void Initialize(ConfHandlerArgs e);
         protected void Notify(string Message, NotifyLevel Level = NotifyLevel.Info) => NotifyHandler.NotifyMessage(this, Message, Level);
         protected void Publish() => Notify("Module has been published.", NotifyLevel.Info);
+        protected PublishHandler Publisher = new PublishHandler();
         public virtual void Tick(params object[] Parameters) => Main(Parameters);
-        public virtual void Begin(params object[] Parameters) => Initialize(Parameters);
+        public virtual void Begin(ConfHandlerArgs e) => Initialize(e);
     }
 }

@@ -58,15 +58,12 @@ namespace WbemModule.Components
 
             return Convert.ChangeType(Value, ActualTargetType);
         }
-
-        public static T QuerySingle<T>(string query) where T : new() => Query<T>(query).FirstOrDefault() ?? new T();
-
-        public static List<T> Query<T>(string query) where T : new()
+        public static List<Dictionary<string, object?>> Query(string query, params (string Name, string QueryName, ObjectType Type)[] Fields)
         {
-            if (OperatingSystem.IsWindows() == false)
+            if (!OperatingSystem.IsWindows())
                 throw new PlatformNotSupportedException("WbemScript queries are only supported on Windows.");
 
-            Type LocatorType = Type.GetTypeFromProgID("WbemScripting.SWbemLocator") ?? throw new Exception("Unable to create Wbem locator");
+            Type LocatorType = Type.GetTypeFromProgID("WbemScripting.SWbemLocator")?? throw new Exception("Unable to create WbemLocator");
 
             dynamic Locator = Activator.CreateInstance(LocatorType)!;
 
@@ -74,35 +71,60 @@ namespace WbemModule.Components
 
             dynamic Results = Service.ExecQuery(query);
 
-            List<T> Output = new();
+            List<Dictionary<string, object?>> Output = new();
 
             foreach (dynamic Item in Results)
             {
-                T Object = new T();
+                Dictionary<string, object?> Row = new();
 
-                foreach (var Property in typeof(T).GetProperties())
+                foreach (var Field in Fields)
                 {
                     try
                     {
-                        dynamic WbemProperty = Item.Properties_.Item(Property.Name);
+                        dynamic WbemProperty = Item.Properties_.Item(Field.QueryName);
 
                         if (WbemProperty == null)
+                        {
+                            Row[Field.Name] = null;
                             continue;
+                        }
 
-                        object? value = WbemProperty.Value;
+                        object? Value = WbemProperty.Value;
 
-                        if (value == null || value == DBNull.Value)
+                        if (Value == null || Value == DBNull.Value)
+                        {
+                            Row[Field.Name] = null;
                             continue;
+                        }
 
-                        Property.SetValue(Object, Translate(value, Property.PropertyType));
+                        Row[Field.Name] = Field.Type switch
+                        {
+                            ObjectType.String => Translate(Value, typeof(string)),
+
+                            ObjectType.Integer => Translate(Value, typeof(int)),
+
+                            ObjectType.Datetime => Translate(Value, typeof(DateTime)),
+
+                            ObjectType.Array => Translate(Value, typeof(string[])),
+
+                            ObjectType.Ulong => Translate(Value, typeof(ulong)),
+                            
+                            ObjectType.Uint => Translate(Value, typeof(uint)),
+
+                            ObjectType.Ushort => Translate(Value, typeof(ushort)),
+
+                            ObjectType.Bool => Translate(Value, typeof(bool)),
+
+                            _ => Value
+                        };
                     }
-                    catch (Exception ex)
+                    catch
                     {
-                        Console.WriteLine($"[{typeof(T).Name}] {Property.Name}: {ex.Message}");
+                        Row[Field.Name] = null;
                     }
                 }
 
-                Output.Add(Object);
+                Output.Add(Row);
             }
 
             return Output;
