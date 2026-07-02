@@ -9,36 +9,8 @@ using SysAutomate.Module.Provider.Handlers;
 
 namespace SysAutomate.Module
 {
-    public class Program
-    {
-        public static void Main(string[] args)
-        {
-            NotifyHandler.NotifyEvent += (sender, e) =>
-            {
-                if (sender is ProviderBase Provider)
-                    Console.WriteLine($"[{(NotifyLevel)e.Level}] {Provider.ShortTitle}: {e.Message}");
-            };
-            string ModuleFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Modules");
-            ProviderBase[] Providers = ModuleManager.LoadModules(ModuleFolder);
-            foreach (ProviderBase Provider in Providers)
-            {
-                YamlManager.YamlParser.Location = "Configuration.yml";
-                ConfHandlerArgs? ConfigurationArguments = ConfHandlerArgs.ImportFromNestedKeyValue(YamlManager.YamlParser.Query("Wbem"));
-                if (ConfigurationArguments is not null)
-                    Provider.Begin(ConfigurationArguments);
-                Console.WriteLine($"Loaded Module: {Provider.ShortTitle} (Version: {Provider.Version})");
-                while (true)
-                {
-                    Provider.Tick();
-
-                    Console.WriteLine($"Execution of {Provider.ShortTitle} completed. Press 'q' to quit or any other key to run again.");
-                    if (Console.ReadKey().KeyChar == 'q')
-                        break;
-                }
-            }
-        }
-    }
-    internal class ModuleManager
+    
+    public class ModuleManager
     {
         public static ProviderBase[] LoadModules(string ModuleFolder)
         {

@@ -17,7 +17,7 @@ namespace SysAutomate.Module.Provider
         protected abstract void Initialize(ConfHandlerArgs e);
         protected void Notify(string Message, NotifyLevel Level = NotifyLevel.Info) => NotifyHandler.NotifyMessage(this, Message, Level);
         protected void Publish(object MetricData) => Publisher.Add(MetricData);
-        private protected PublishHandler Publisher { get; } = null!;
+        public PublishHandler Publisher { get; } = null!;
         public virtual void Tick(params object[] Parameters) => Main(Parameters);
         public virtual void Begin(ConfHandlerArgs e) => Initialize(e);
         protected ProviderBase() => Publisher = new(this);

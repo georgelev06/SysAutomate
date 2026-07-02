@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.Metrics;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -11,27 +12,42 @@ using System.Threading.Tasks;
 namespace SysAutomate.Module.Provider
 {
 
-    public class PublishHandler
+    public class PublishHandler(ProviderBase @Base)
     {
-        public class PublishQuery(PublishHandler @Base, object Metric)
+        public class PublishQuery(PublishHandler @Base, object Metric, Guid? Handle = null!)
         {
-            private readonly Guid ModuleUID = @Base.ModuleUID;
+            private readonly Guid QueueId = @Base.QueueId;
 
             internal readonly object MetricData = Metric;
 
-            private readonly DateTime Timestamp = DateTime.Now;
-            private readonly Guid PublishUID = Guid.NewGuid();
+            internal readonly DateTime Timestamp = DateTime.Now;
+            internal readonly Guid QueryId = Handle ?? Guid.NewGuid();
 
+            private protected QueryStatus? IQueryStatus;
+            public QueryStatus Status => IQueryStatus ??= new(@Base, this);
 
-
+            internal protected Task? QueryTask;
+            public CancellationToken CancellationToken => QueryTask?.IsCanceled ?? false ? new CancellationToken(true) : new CancellationToken(false);
+            public Task AccumulateQuery(Task Task) => QueryTask = Task;
+            public void CancelQuery() => QueryTask = Task.FromCanceled(CancellationToken);
+            public void CompleteQuery() => QueryTask = Task.CompletedTask;
+            public void FaultQuery(Exception Exception) => QueryTask = Task.FromException(Exception);
+            public void StartQuery(Func<Task> QueryFunction) => QueryTask = Task.Run(QueryFunction, CancellationToken);
             public struct QueryStatus(PublishHandler @Base, PublishQuery @Object)
             {
+                public bool IsAccumulated => @Object.QueryTask != null;
+                public bool IsCompleted => @Object.QueryTask?.IsCompleted ?? false;
+                public bool IsFaulted => @Object.QueryTask?.IsFaulted ?? false;
+                public bool IsCanceled => @Object.QueryTask?.IsCanceled ?? false;
+                public bool IsRunning => @Object.QueryTask?.Status == TaskStatus.Running;
+                public Guid QueueId => @Base.QueueId;
+                public Guid QueryId => @Object.QueueId;
                 public int Position
                 {
                     get
                     {
                         for (int Position = 0; Position < @Base.PublishQueue.Count(); Position++)
-                            if (@Base.PublishQueue.ToArray()[Position].PublishUID == @Object.PublishUID)
+                            if (@Base.PublishQueue.ToArray()[Position].QueryId == @Object.QueryId)
                                 return Position;
                         return -1;
                     }
@@ -127,9 +143,19 @@ namespace SysAutomate.Module.Provider
                     }
 
                 }
-                public string Type { get => @Object.MetricData.GetType().Name; }
-                public string Hash { get => PublishHandler. }
+                public int HashCode { get => @Object.GetHashCode(); }
             }
+
+            //CHATGPT USED FOR HELP REVIEW ABOVE BEFORE RELEASE ^^
+        }
+
+        public struct HandlerStatus(PublishHandler @Base)
+        {
+            public static implicit operator HandlerStatus(PublishHandler @Base) => new(@Base);
+
+            public int Length => @Base.PublishQueue.Count;
+            public Guid QueueId => @Base.QueueId;
+
 
             private sealed class ReferenceEqualityComparer : IEqualityComparer<object>
             {
@@ -145,56 +171,26 @@ namespace SysAutomate.Module.Provider
                     return RuntimeHelpers.GetHashCode(obj);
                 }
             }
-
-            //CHATGPT USED FOR HELP REVIEW ABOVE BEFORE RELEASE ^^
         }
-
-        public class HandlerStatus(PublishHandler @Base)
-        {
-            public int Length => @Base.PublishQueue.Count;
-            public Guid Module => @Base.ModuleUID;
-
-            internal PublishQuery.QueryStatus[] Queue
-            {
-                get
-                {
-
-                    foreach (var (Item, Index) in @Base.PublishQueue.Select((Item, Index) => (Item, Index)))
-                    {
-                        Console.WriteLine(Item.);
-                    }
-                    return null;
-                }
-            }
-
-
-        }
-
-        internal readonly protected HandlerStatus HanderStatus;
 
         internal protected Queue<PublishQuery> PublishQueue = new Queue<PublishQuery>();
 
-        internal readonly string ShortTitle = string.Empty;
-        internal readonly string LongTitle = string.Empty;
-        internal readonly string Description = string.Empty;
-        internal readonly string Version = string.Empty;
-        internal readonly Guid ModuleUID = Guid.Empty;
+        internal readonly string ShortTitle = @Base.ShortTitle;
+        internal readonly string LongTitle = @Base.LongTitle;
+        internal readonly string Description = @Base.Description;
+        internal readonly string Version = @Base.Version;
+        internal readonly Guid QueueId = @Base.GUID;
 
-        public void Add(object Metric)
+        private protected HandlerStatus? IHandlerStatus;
+        public HandlerStatus Status => IHandlerStatus ??= new(this);
+
+        public PublishQuery Add(object Metric)
         {
-            PublishQueue.Enqueue(new(this, Metric));
-            var x = HanderStatus.Queue;
+            PublishQuery Query = new(this, Metric);
+            PublishQueue.Enqueue(Query);
+            return Query;
         }
-
-        public PublishHandler(ProviderBase @Base)
-        {
-            ShortTitle = @Base.ShortTitle;
-            LongTitle = @Base.LongTitle;
-            Description = @Base.Description;
-            Version = @Base.Version;
-            ModuleUID = @Base.GUID;
-
-            HanderStatus = new(this);
-        }
+        public PublishQuery? Dequeue() => PublishQueue.Dequeue();
+        public IEnumerable<PublishQuery> Peak() => PublishQueue.Where(Query => Query.QueryTask == null).AsEnumerable();
     }
 }

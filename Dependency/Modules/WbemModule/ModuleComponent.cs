@@ -23,8 +23,8 @@ namespace WbemModule
         {
             if (e == null)
                 return;
-            if (e is ConfNestedHandler RootConfiguration)
-                foreach (ConfNestedHandler WbemEntryPoint in RootConfiguration)
+            if (e is ConfHandlerArgs.ConfNestedHandler RootConfiguration)
+                foreach (ConfHandlerArgs.ConfNestedHandler WbemEntryPoint in RootConfiguration)
                 {
                     string? Name = WbemEntryPoint.Key.ToString();
                     string? Location = WbemEntryPoint.Where(WbemModule => WbemModule.Key.ToLower() == "location").FirstOrDefault()?.Value.ToString();
@@ -33,9 +33,9 @@ namespace WbemModule
                     if (Location is null && OverrideWQI is null)
                         throw new ArgumentNullException("Missing definition of Location or OverrideWQI");
                     WbemComponent ResultWbemComponent = new WbemComponent(Name,Location,OverrideWQI);
-                    foreach (ConfHandlerArgs[] WbemComponents in WbemEntryPoint.Where(WbemQuery => (WbemQuery.Key == "Objects" && WbemQuery is ConfNestedHandler Query) ? (Query.Length > 0 ? true : false) : false).Select(WbemQuery => WbemQuery.Value))
+                    foreach (ConfHandlerArgs[] WbemComponents in WbemEntryPoint.Where(WbemQuery => (WbemQuery.Key == "Objects" && WbemQuery is ConfHandlerArgs.ConfNestedHandler Query) ? (Query.Length > 0 ? true : false) : false).Select(WbemQuery => WbemQuery.Value))
                     {
-                        foreach (ConfNestedHandler WbemComponent in WbemComponents)
+                        foreach (ConfHandlerArgs.ConfNestedHandler WbemComponent in WbemComponents)
                         {
                             string ObjectName = WbemComponent.Key.ToString();
                             string? ObjectClass = WbemComponent.Where(WbemComponentOptions => WbemComponentOptions.Key.ToLower() == "object").FirstOrDefault()?.Value.ToString();
@@ -59,7 +59,7 @@ namespace WbemModule
                 GroupedPairs.Add(Wbem.Query(WbemComponent.BuildQuery(), WbemComponent.ToFields()));
 
             Publish(GroupedPairs);
-            Console.WriteLine("Success!");
+            
         }
 
 
